@@ -36,7 +36,7 @@ def match(h, a, day, rows):
         if s > best[0]: best = (s, r)
     return best[1] if best[0] > 1.3 else None
 def main(out, days=8):
-    out = Path(out); f = out/"snapshot.json"; S = json.loads(f.read_text(encoding="utf-8")); fx = json.loads((out/"fixtures.json").read_text(encoding="utf-8")); today = dt.datetime.now(dt.timezone.utc).date(); O, ok, mxf, fin = [], 0, [], {}
+    out = Path(out); f = out/"snapshot.json"; S = json.loads(f.read_text(encoding="utf-8")); fx = json.loads((out/"fixtures.json").read_text(encoding="utf-8")); today = dt.datetime.now(dt.timezone.utc).date(); O, ok, mxf, fin, wx = [], 0, [], {}, {}
     for lg, p in PATH.items():
         for i in range(-1, 12 if lg == "MX" else days):
             d = today + dt.timedelta(days=i)
@@ -54,10 +54,11 @@ def main(out, days=8):
                     r = match(h, a, d, fx.get(lg, [])); 
                     if not r: print("sin empatar", lg, h, a); continue
                     gid = f"{lg}|{r[0][:10]}|{r[1]}|{r[2]}"
+                if lg == "nfl" and (e.get("weather") or {}).get("temperature") is not None: wx[gid] = {"f": e["weather"]["temperature"], "d": e["weather"].get("displayValue", ""), "at": at}
                 if st.get("state") == "pre": O += odds_rows(gid, c, lg not in ("nba", "nfl"), at)
     if not ok: print("ESPN no respondió; se conserva la foto anterior"); return
     key = lambda o: (o["g"], o["b"], o["mk"], o["sel"], o["ln"], o["od"]); seen = {key(o) for o in O}; cut = (dt.datetime.now(dt.timezone.utc)-dt.timedelta(days=9)).strftime("%Y-%m-%dT%H:%MZ")
-    S["odds"] = [o for o in S["odds"] if o["at"] > cut and key(o) not in seen] + O; S["asof"] = now(); S["nba_finals"] = {"at": now(), "src": "espn-sb", "rows": fin}
+    S["odds"] = [o for o in S["odds"] if o["at"] > cut and key(o) not in seen] + O; S["asof"] = now(); S["wx"] = wx; S["nba_finals"] = {"at": now(), "src": "espn-sb", "rows": fin}
     if mxf: S["ligamx"].update(fixtures=mxf, fx_at=now())
     ST = {"Day-To-Day":"DTD","Questionable":"Q","Doubtful":"D","Injured Reserve":"IR"}
     for sp in ("nba", "nfl"):
@@ -73,7 +74,7 @@ def main(out, days=8):
         E = get("https://site.api.espn.com/apis/v2/sports/soccer/mex.1/standings")["children"][-1]["standings"]["entries"]; g = lambda x, n: int(next(s["value"] for s in x["stats"] if s["name"] == n)); tb = [{"n": x["team"]["displayName"], "g": g(x,"wins"), "e": g(x,"ties"), "p": g(x,"losses"), "gf": g(x,"pointsFor"), "gc": g(x,"pointsAgainst")} for x in E]
         if min(t["g"]+t["e"]+t["p"] for t in tb) >= 12: S["ligamx"].update(table=tb, at=now())  # con pocas jornadas se conserva el torneo anterior
     except Exception as e: print("tabla MX", e)
-    at = {"espn-odds": now(), "espn-sb": now(), "espn-inj-nba": S["injuries"]["nba"]["at"], "espn-inj-nfl": S["injuries"]["nfl"]["at"], "espn-mx": S["ligamx"]["fx_at"], "espn-mx-table": S["ligamx"]["at"]}; cov = {"espn-odds": "NBA, NFL, cinco ligas y Liga MX, próximos 7 días", "espn-inj-nba": f"{len(S['injuries']['nba']['teams'])} equipos", "espn-inj-nfl": f"{len(S['injuries']['nfl']['teams'])} equipos"}
+    at = {"espn-odds": now(), "espn-sb": now(), "espn-inj-nba": S["injuries"]["nba"]["at"], "espn-inj-nfl": S["injuries"]["nfl"]["at"], "espn-mx": S["ligamx"]["fx_at"], "espn-mx-table": S["ligamx"]["at"]}; cov = {"espn-sb": "Marcadores del día anterior y de la jornada", "espn-mx": "Próximos 12 días de Liga MX", "espn-mx-table": "Último torneo con 12 o más jornadas", "espn-odds": "NBA, NFL, cinco ligas y Liga MX, próximos 7 días", "espn-inj-nba": f"{len(S['injuries']['nba']['teams'])} equipos", "espn-inj-nfl": f"{len(S['injuries']['nfl']['teams'])} equipos"}
     for s in S["sources"]:
         if s["id"] in at: s["at"] = at[s["id"]]
         elif s["id"] in ("nflverse", "hoopr", "fd", "openfb"): s["at"] = now()
