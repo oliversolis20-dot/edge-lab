@@ -1,0 +1,43 @@
+name: Actualizar datos y publicar
+on:
+  schedule: [{cron: "17 */6 * * *"}]
+  workflow_dispatch:
+  push: {branches: [main], paths-ignore: ["web/data/**", "docs/**", "*.md"]}
+permissions: {contents: write, pages: write, id-token: write}
+concurrency: {group: actualizar, cancel-in-progress: false}
+jobs:
+  datos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip, cache-dependency-path: pipeline/requirements.txt}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: pip install -q -r pipeline/requirements.txt
+      - name: Descargar históricos
+        run: python fetch.py ../data
+        working-directory: pipeline
+      - name: Entrenar y validar
+        run: python run.py --data ../data --out ../web/data && python fixtures.py ../data ../web/data
+        working-directory: pipeline
+      - name: Momios, lesiones y Liga MX
+        run: python live_snapshot.py ../web/data
+        working-directory: pipeline
+      - name: Pruebas del motor
+        run: node --test tests/engine.test.cjs
+      - name: Guardar datos
+        run: |
+          git config user.name edge-lab && git config user.email edge-lab@users.noreply.github.com
+          git add web/data && (git diff --cached --quiet || (git commit -q -m "Datos $(date -u +%FT%RZ)" && git pull -q --rebase && git push -q))
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: web}
+  publicar:
+    needs: datos
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    environment: {name: github-pages, url: "${{ steps.pages.outputs.page_url }}"}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4
