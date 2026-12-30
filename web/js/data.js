@@ -44,7 +44,7 @@ const SRC = id => DB.snapshot.sources.find(s => s.id === id) || { n: id, url: ""
 /* ---------- carga ---------- */
 async function loadAll(onP) {
   const files = ["snapshot", "nfl", "nba", "nba_players", "soccer", "fixtures", "backtest"]; let n = 0;
-  await Promise.all(files.map(async f => { const r = await fetch("data/" + f + ".json"); if (!r.ok) throw new Error("No se pudo leer " + f); DB[f] = await r.json(); onP(++n / files.length); }));
+  await Promise.all(files.map(async f => { const r = await fetch("data/" + f + ".json", { cache: "no-cache" }); if (!r.ok) throw new Error("No se pudo leer " + f); DB[f] = await r.json(); onP(++n / files.length); }));
   buildGames();
 }
 let _log; const loadLog = () => _log = _log || fetch("data/nba_log.json").then(r => r.json()).then(j => DB.log = j);
