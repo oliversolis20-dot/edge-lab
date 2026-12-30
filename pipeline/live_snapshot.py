@@ -11,10 +11,11 @@ def dec(a):
     try: a = float(str(a).replace("EVEN","+100")); return round(1+a/100 if a > 0 else 1+100/abs(a), 4) if abs(a) >= 100 else None
     except (TypeError, ValueError): return None
 num = lambda v: None if v in (None, "") else float(str(v).lstrip("ou"))
+def book(n): return {"draftkings":"DraftKings","fanduel":"FanDuel","betmgm":"BetMGM","espnbet":"ESPN BET","bet365":"Bet365","caesars":"Caesars"}.get("".join(c for c in n.lower() if c.isalnum()), n)
 def odds_rows(gid, comp, soccer, at):
     o = (comp.get("odds") or [None])[0]
     if not o: return []
-    b = (o.get("provider") or {}).get("name") or "DraftKings"; out = []
+    b = book((o.get("provider") or {}).get("name") or "DraftKings"); out = []
     def add(mk, sel, node, line=False):
         c = (node or {}).get("close") or {}; op = (node or {}).get("open") or {}; d = dec(c.get("odds")); 
         if not d: return
@@ -58,6 +59,7 @@ def main(out, days=8):
                 if st.get("state") == "pre": O += odds_rows(gid, c, lg not in ("nba", "nfl"), at)
     if not ok: print("ESPN no respondió; se conserva la foto anterior"); return
     key = lambda o: (o["g"], o["b"], o["mk"], o["sel"], o["ln"], o["od"]); seen = {key(o) for o in O}; cut = (dt.datetime.now(dt.timezone.utc)-dt.timedelta(days=9)).strftime("%Y-%m-%dT%H:%MZ")
+    for o in S["odds"]: o["b"] = book(o["b"])
     S["odds"] = [o for o in S["odds"] if o["at"] > cut and key(o) not in seen] + O; S["asof"] = now(); S["wx"] = wx; S["nba_finals"] = {"at": now(), "src": "espn-sb", "rows": fin}
     if mxf: S["ligamx"].update(fixtures=mxf, fx_at=now())
     ST = {"Day-To-Day":"DTD","Questionable":"Q","Doubtful":"D","Injured Reserve":"IR"}
