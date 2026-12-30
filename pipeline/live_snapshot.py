@@ -38,7 +38,7 @@ def match(h, a, day, rows):
 def main(out, days=8):
     out = Path(out); f = out/"snapshot.json"; S = json.loads(f.read_text(encoding="utf-8")); fx = json.loads((out/"fixtures.json").read_text(encoding="utf-8")); today = dt.datetime.now(dt.timezone.utc).date(); O, ok, mxf, fin = [], 0, [], {}
     for lg, p in PATH.items():
-        for i in range(-1, days):
+        for i in range(-1, 12 if lg == "MX" else days):
             d = today + dt.timedelta(days=i)
             try: J = get(f"{B}{p}/scoreboard?dates={d:%Y%m%d}"); ok += 1
             except Exception as e: print("sin lectura", lg, d, e); continue
@@ -66,7 +66,7 @@ def main(out, days=8):
             for t in get(f"{B}{PATH[sp]}/injuries").get("injuries", []):
                 k = names.get(norm(t["displayName"]))
                 if not k: continue
-                teams.append(k); rows += [{"t": k, "p": i["athlete"]["displayName"] + (f" ({i['athlete'].get('position',{}).get('abbreviation','')})" if sp == "nfl" else ""), "st": ST.get(i["status"], i["status"]), "why": (i.get("details") or {}).get("type", ""), "ret": (i.get("details") or {}).get("returnDate", "")} for i in t["injuries"]]
+                teams.append(k); rows += [{"t": k, "p": i["athlete"]["displayName"] + (f" ({i['athlete'].get('position',{}).get('abbreviation','')})" if sp == "nfl" else ""), "st": ST.get(i["status"], i["status"]), "why": (i.get("details") or {}).get("type", ""), "ret": (i.get("details") or {}).get("returnDate", "")} for i in t["injuries"] if i.get("status") not in ("Active", "Probable")]
             if teams: S["injuries"][sp] = {"at": now(), "src": f"espn-inj-{sp}", "teams": teams, "rows": rows}
         except Exception as e: print("lesiones", sp, e)
     try:

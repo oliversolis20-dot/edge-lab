@@ -14,4 +14,6 @@
 
 **Pendientes:** alineaciones oficiales en la interfaz (el servidor ya las consulta), EPA y props NFL, props de soccer, xG y métricas Opta, primera mitad y cuartos, clutch, cuotas de Champions y MLS con modelo propio, cuentas de usuario, notificaciones con la app cerrada.
 
-**No probado contra la red real:** `live_snapshot.py`, el workflow de GitHub y las llamadas a The Odds API, API-Football y Anthropic. Su lógica se probó con respuestas de ejemplo; la primera ejecución puede requerir ajustes.
+**Probado en GitHub Actions el 30 de diciembre de 2026:** descarga, entrenamiento y lectura de momios, lesiones y marcadores de ESPN (402 momios en 72 lecturas).
+
+**Aún sin probar con conexión real:** las llamadas del servidor a The Odds API, API-Football y Anthropic. Su lógica se probó con respuestas de ejemplo.
